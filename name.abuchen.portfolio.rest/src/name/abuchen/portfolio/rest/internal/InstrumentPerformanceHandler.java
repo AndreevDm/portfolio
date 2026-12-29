@@ -53,17 +53,36 @@ public final class InstrumentPerformanceHandler
                     String metricsParam)
     {
         return list(client, converters(factory), openingDateParam, closingDateParam, currencyParam, costMethodParam,
-                        taxesAndFeesParam, metricsParam);
+                        taxesAndFeesParam, metricsParam, null, null);
+    }
+
+    public static JsonElement list(Client client, ExchangeRateProviderFactory factory, String openingDateParam,
+                    String closingDateParam, String currencyParam, String costMethodParam, String taxesAndFeesParam,
+                    String metricsParam, String cashAccountsParam, String investmentAccountsParam)
+    {
+        return list(client, converters(factory), openingDateParam, closingDateParam, currencyParam, costMethodParam,
+                        taxesAndFeesParam, metricsParam, cashAccountsParam, investmentAccountsParam);
     }
 
     /* package */ static JsonElement list(Client client, Function<String, CurrencyConverter> converters,
                     String openingDateParam, String closingDateParam, String currencyParam, String costMethodParam,
                     String taxesAndFeesParam, String metricsParam)
     {
-        var params = parse(client, openingDateParam, closingDateParam, currencyParam, costMethodParam,
-                        taxesAndFeesParam, metricsParam);
+        return list(client, converters, openingDateParam, closingDateParam, currencyParam, costMethodParam,
+                        taxesAndFeesParam, metricsParam, null, null);
+    }
 
-        var records = snapshot(client, converters, params).getRecords();
+    /* package */ static JsonElement list(Client client, Function<String, CurrencyConverter> converters,
+                    String openingDateParam, String closingDateParam, String currencyParam, String costMethodParam,
+                    String taxesAndFeesParam, String metricsParam, String cashAccountsParam,
+                    String investmentAccountsParam)
+    {
+        var parsed = parse(client, openingDateParam, closingDateParam, currencyParam, costMethodParam,
+                        taxesAndFeesParam, metricsParam, cashAccountsParam, investmentAccountsParam);
+        var params = parsed.params();
+        var scope = parsed.scope();
+
+        var records = snapshot(scope.client(), converters, params).getRecords();
 
         // the model yields the records in the iteration order of a HashMap, so
         // sorting is what makes repeated calls comparable at all
@@ -75,6 +94,7 @@ public final class InstrumentPerformanceHandler
             items.add(EntityJson.instrumentPerformance(record, params));
 
         var json = EntityJson.instrumentPerformanceContext(params);
+        EntityJson.addFilterScope(json, scope);
         json.add("items", items); //$NON-NLS-1$
         return json;
     }
@@ -84,25 +104,45 @@ public final class InstrumentPerformanceHandler
                     String taxesAndFeesParam, String metricsParam)
     {
         return get(client, converters(factory), uuid, openingDateParam, closingDateParam, currencyParam,
-                        costMethodParam, taxesAndFeesParam, metricsParam);
+                        costMethodParam, taxesAndFeesParam, metricsParam, null, null);
+    }
+
+    public static JsonElement get(Client client, ExchangeRateProviderFactory factory, String uuid,
+                    String openingDateParam, String closingDateParam, String currencyParam, String costMethodParam,
+                    String taxesAndFeesParam, String metricsParam, String cashAccountsParam,
+                    String investmentAccountsParam)
+    {
+        return get(client, converters(factory), uuid, openingDateParam, closingDateParam, currencyParam,
+                        costMethodParam, taxesAndFeesParam, metricsParam, cashAccountsParam, investmentAccountsParam);
     }
 
     /* package */ static JsonElement get(Client client, Function<String, CurrencyConverter> converters, String uuid,
                     String openingDateParam, String closingDateParam, String currencyParam, String costMethodParam,
                     String taxesAndFeesParam, String metricsParam)
     {
+        return get(client, converters, uuid, openingDateParam, closingDateParam, currencyParam, costMethodParam,
+                        taxesAndFeesParam, metricsParam, null, null);
+    }
+
+    /* package */ static JsonElement get(Client client, Function<String, CurrencyConverter> converters, String uuid,
+                    String openingDateParam, String closingDateParam, String currencyParam, String costMethodParam,
+                    String taxesAndFeesParam, String metricsParam, String cashAccountsParam,
+                    String investmentAccountsParam)
+    {
         // address the resource before interpreting the query, as the routes
         // that resolve the {file} segment do
         Security security = SecuritiesHandler.find(client, uuid);
 
-        var params = parse(client, openingDateParam, closingDateParam, currencyParam, costMethodParam,
-                        taxesAndFeesParam, metricsParam);
+        var parsed = parse(client, openingDateParam, closingDateParam, currencyParam, costMethodParam,
+                        taxesAndFeesParam, metricsParam, cashAccountsParam, investmentAccountsParam);
+        var params = parsed.params();
+        var scope = parsed.scope();
 
         // a member lookup of the collection: what the collection would not
         // contain, this route cannot return - synthesizing a record from no
         // line items would mean reading getters that were never meant to run
         // empty
-        var record = snapshot(client, converters, params).getRecord(security)
+        var record = snapshot(scope.client(), converters, params).getRecord(security)
                         .orElseThrow(() -> ApiException.noActivityInPeriod(MessageFormat.format(
                                         "{0} was neither held nor traded between {1} and {2}", security.getName(), //$NON-NLS-1$
                                         params.openingDate(), params.closingDate())));
@@ -111,6 +151,7 @@ public final class InstrumentPerformanceHandler
         // that the item route returns the same shape one element of the
         // collection has, plus the context it was computed with
         var json = EntityJson.instrumentPerformanceContext(params);
+        EntityJson.addFilterScope(json, scope);
         EntityJson.instrumentPerformance(record, params).entrySet()
                         .forEach(entry -> json.add(entry.getKey(), entry.getValue()));
         return json;
@@ -128,12 +169,17 @@ public final class InstrumentPerformanceHandler
                         Interval.of(params.openingDate(), params.closingDate()));
     }
 
+    private record ParsedRequest(Params params, CalcParams.FilteredScope scope)
+    {
+    }
+
     /**
-     * Validates all six parameters, reporting every actionable violation in one
+     * Validates all parameters, reporting every actionable violation in one
      * 400 so that a client self-corrects in a single round-trip.
      */
-    private static Params parse(Client client, String openingDateParam, String closingDateParam, String currencyParam,
-                    String costMethodParam, String taxesAndFeesParam, String metricsParam)
+    private static ParsedRequest parse(Client client, String openingDateParam, String closingDateParam,
+                    String currencyParam, String costMethodParam, String taxesAndFeesParam, String metricsParam,
+                    String cashAccountsParam, String investmentAccountsParam)
     {
         var errors = new ArrayList<ApiException.FieldError>();
 
@@ -146,10 +192,12 @@ public final class InstrumentPerformanceHandler
         var taxesAndFees = CalcParams.taxesAndFees(taxesAndFeesParam, errors);
         Set<MetricGroup> metrics = MetricGroup.parse(metricsParam, errors);
         CalcParams.requireRange(openingDate, closingDate, errors);
+        var scope = CalcParams.filterClient(client, cashAccountsParam, investmentAccountsParam, errors);
 
         if (!errors.isEmpty())
             throw ApiException.badRequest(errors);
 
-        return new Params(openingDate, closingDate, currency, costMethod, taxesAndFees, metrics);
+        return new ParsedRequest(new Params(openingDate, closingDate, currency, costMethod, taxesAndFees, metrics),
+                        scope);
     }
 }

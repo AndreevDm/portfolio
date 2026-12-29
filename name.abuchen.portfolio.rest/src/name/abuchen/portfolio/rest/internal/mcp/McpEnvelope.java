@@ -30,7 +30,7 @@ public final class McpEnvelope
                     "volatility", "semiVolatility");
 
     /** offset-less local date-times, which must not be read as UTC */
-    private static final Set<String> LOCAL_DATETIME_KEYS = Set.of("start", "end");
+    private static final Set<String> LOCAL_DATETIME_KEYS = Set.of("start", "end", "date");
 
     /** the holding whose being a holding is not obvious; the value of a holding's {@code type} */
     private static final String CASH_ACCOUNT_TYPE = "cash-account";
@@ -242,6 +242,9 @@ public final class McpEnvelope
                             + "mean.";
             case "pp_list_holdings" -> "This portfolio has more positions than fit in one answer. Ask the user which "
                             + "part of it they mean, and use pp_get_instrument for individual positions.";
+            case "pp_list_transactions" -> "This file has more transactions than fit in one answer. Narrow by "
+                            + "`cashAccount`, `investmentAccount`, `instrument`, `type`, or `from`/`to`, or page "
+                            + "with `offset` and `limit`.";
             default -> "This response is larger than one answer can carry. Ask a narrower question rather than "
                             + "retrying the same one.";
         };

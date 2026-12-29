@@ -30,6 +30,13 @@ public final class PerformanceHandler
     public static JsonElement list(Client client, ExchangeRateProviderFactory factory, String openingDateParam,
                     String closingDateParam, String currencyParam, String costMethodParam)
     {
+        return list(client, factory, openingDateParam, closingDateParam, currencyParam, costMethodParam, null, null);
+    }
+
+    public static JsonElement list(Client client, ExchangeRateProviderFactory factory, String openingDateParam,
+                    String closingDateParam, String currencyParam, String costMethodParam, String cashAccountsParam,
+                    String investmentAccountsParam)
+    {
         var errors = new ArrayList<ApiException.FieldError>();
 
         // null (not today) when unparseable: the range check must not judge a
@@ -39,6 +46,7 @@ public final class PerformanceHandler
         var currency = CalcParams.reportingCurrency(client, currencyParam, errors);
         var costMethod = CalcParams.costMethod(costMethodParam, errors);
         CalcParams.requireRange(openingDate, closingDate, errors);
+        var scope = CalcParams.filterClient(client, cashAccountsParam, investmentAccountsParam, errors);
 
         if (!errors.isEmpty())
             throw ApiException.badRequest(errors);
@@ -46,14 +54,16 @@ public final class PerformanceHandler
         var converter = new CurrencyConverterImpl(factory, currency);
         var interval = Interval.of(openingDate, closingDate);
 
-        var performance = new ClientPerformanceSnapshot(client, converter, interval, costMethod.useFifo());
+        var performance = new ClientPerformanceSnapshot(scope.client(), converter, interval, costMethod.useFifo());
 
         // TTWROR comes from a second engine; IRR is money-weighted, both are
         // independent of the cost method
-        var ttwror = PerformanceIndex.forClient(client, converter, interval, new ArrayList<>())
+        var ttwror = PerformanceIndex.forClient(scope.client(), converter, interval, new ArrayList<>())
                         .getFinalAccumulatedPercentage();
         var irr = performance.getPerformanceIRR();
 
-        return EntityJson.performance(openingDate, closingDate, currency, costMethod, ttwror, irr, performance);
+        var json = EntityJson.performance(openingDate, closingDate, currency, costMethod, ttwror, irr, performance);
+        EntityJson.addFilterScope(json, scope);
+        return json;
     }
 }

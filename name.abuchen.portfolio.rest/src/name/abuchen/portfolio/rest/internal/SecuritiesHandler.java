@@ -88,6 +88,83 @@ public final class SecuritiesHandler
     }
 
     /**
+     * Creates a new instrument (security) in the file. {@code name} is
+     * required; {@code currencyCode} defaults to the file's base currency when
+     * absent, and explicit {@code null} creates a currency-less index.
+     */
+    public static JsonElement create(Client client, JsonObject body)
+    {
+        var errors = new ArrayList<ApiException.FieldError>();
+
+        for (var key : body.keySet())
+        {
+            if (!WRITABLE_FIELDS.containsKey(key))
+                errors.add(new ApiException.FieldError(key, "unknown-field", "field is not writable")); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+
+        var name = body.get("name"); //$NON-NLS-1$
+        if (name == null)
+        {
+            errors.add(new ApiException.FieldError("name", "required", "name must be a non-empty string")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
+        else
+        {
+            var err = requireText(client, null, "name", name); //$NON-NLS-1$
+            if (err != null)
+                errors.add(err);
+        }
+
+        var currencyCode = client.getBaseCurrency();
+        if (body.has("currencyCode")) //$NON-NLS-1$
+        {
+            var value = body.get("currencyCode"); //$NON-NLS-1$
+            if (value.isJsonNull())
+            {
+                currencyCode = null;
+            }
+            else if (isString(value))
+            {
+                currencyCode = value.getAsString();
+                if (CurrencyUnit.getInstance(currencyCode) == null)
+                    errors.add(new ApiException.FieldError("currencyCode", "unknown-currency", //$NON-NLS-1$ //$NON-NLS-2$
+                                    currencyCode + " is not a known currency")); //$NON-NLS-1$
+            }
+            else
+            {
+                errors.add(new ApiException.FieldError("currencyCode", "invalid-type", //$NON-NLS-1$ //$NON-NLS-2$
+                                "currencyCode must be a string or null")); //$NON-NLS-1$
+            }
+        }
+
+        for (var optionalField : List.of("isin", "wkn", "tickerSymbol", "note")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        {
+            if (body.has(optionalField))
+            {
+                var err = allowTextOrNull(client, null, optionalField, body.get(optionalField));
+                if (err != null)
+                    errors.add(err);
+            }
+        }
+
+        if (!errors.isEmpty())
+            throw ApiException.validation(errors);
+
+        var security = new Security(name.getAsString(), currencyCode);
+        if (body.has("isin")) //$NON-NLS-1$
+            security.setIsin(stringOrNull(body.get("isin"))); //$NON-NLS-1$
+        if (body.has("wkn")) //$NON-NLS-1$
+            security.setWkn(stringOrNull(body.get("wkn"))); //$NON-NLS-1$
+        if (body.has("tickerSymbol")) //$NON-NLS-1$
+            security.setTickerSymbol(stringOrNull(body.get("tickerSymbol"))); //$NON-NLS-1$
+        if (body.has("note")) //$NON-NLS-1$
+            security.setNote(stringOrNull(body.get("note"))); //$NON-NLS-1$
+
+        client.addSecurity(security);
+        client.markDirty();
+        return EntityJson.toJson(client, security);
+    }
+
+    /**
      * The attribute-type definitions that apply to an instrument, so a client
      * can resolve an id to its name and value type. Compound types are listed
      * but flagged unsupported; a type whose converter this API does not

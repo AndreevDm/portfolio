@@ -27,6 +27,7 @@ import name.abuchen.portfolio.snapshot.AssetPosition;
 import name.abuchen.portfolio.snapshot.ClientPerformanceSnapshot;
 import name.abuchen.portfolio.snapshot.ClientPerformanceSnapshot.CategoryType;
 import name.abuchen.portfolio.snapshot.ClientSnapshot;
+import name.abuchen.portfolio.snapshot.filter.ReadOnlyAccount;
 import name.abuchen.portfolio.snapshot.security.LazySecurityPerformanceRecord;
 import name.abuchen.portfolio.snapshot.trades.Trade;
 
@@ -46,7 +47,7 @@ public final class EntityJson
      * recorded in it - and LocalDateTime#toString drops the seconds at
      * midnight, which would make the field vary in length.
      */
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"); //$NON-NLS-1$
+    /* package */ static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"); //$NON-NLS-1$
 
     private EntityJson()
     {
@@ -175,10 +176,11 @@ public final class EntityJson
     {
         var security = position.getSecurity();
         var vehicle = position.getInvestmentVehicle();
+        var uuid = vehicle instanceof ReadOnlyAccount readOnly ? readOnly.unwrap().getUUID() : vehicle.getUUID();
 
         var json = new JsonObject();
         json.addProperty("type", security != null ? "instrument" : "cash-account"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        json.addProperty("uuid", vehicle.getUUID()); //$NON-NLS-1$
+        json.addProperty("uuid", uuid); //$NON-NLS-1$
         json.addProperty("name", vehicle.getName()); //$NON-NLS-1$
 
         if (security != null)
@@ -450,11 +452,28 @@ public final class EntityJson
      * Only toPlainString avoids both, so the token is built from it and parsed
      * back into a number.
      */
-    private static JsonElement decimal(BigDecimal value)
+    /* package */ static JsonElement decimal(BigDecimal value)
     {
         // stripTrailingZeros is documented to misbehave for zero
         var plain = value.signum() == 0 ? "0" : value.stripTrailingZeros().toPlainString(); //$NON-NLS-1$
         return JsonParser.parseString(plain);
+    }
+
+    /** Adds scope echo arrays when a report was restricted to specific accounts. */
+    /* package */ static void addFilterScope(JsonObject json, CalcParams.FilteredScope scope)
+    {
+        if (!scope.cashAccountUuids().isEmpty())
+        {
+            var array = new JsonArray();
+            scope.cashAccountUuids().forEach(array::add);
+            json.add("cashAccounts", array); //$NON-NLS-1$
+        }
+        if (!scope.investmentAccountUuids().isEmpty())
+        {
+            var array = new JsonArray();
+            scope.investmentAccountUuids().forEach(array::add);
+            json.add("investmentAccounts", array); //$NON-NLS-1$
+        }
     }
 
     public static JsonObject tradesContext(TradesHandler.Params params)
@@ -584,7 +603,7 @@ public final class EntityJson
      * the name travels with it so that a response is readable without a second
      * call.
      */
-    private static JsonObject reference(Security security)
+    /* package */ static JsonObject reference(Security security)
     {
         var json = new JsonObject();
         json.addProperty("uuid", security.getUUID()); //$NON-NLS-1$
@@ -593,11 +612,20 @@ public final class EntityJson
         return json;
     }
 
-    private static JsonObject reference(Portfolio portfolio)
+    /* package */ static JsonObject reference(Portfolio portfolio)
     {
         var json = new JsonObject();
         json.addProperty("uuid", portfolio.getUUID()); //$NON-NLS-1$
         json.addProperty("name", portfolio.getName()); //$NON-NLS-1$
+        return json;
+    }
+
+    /* package */ static JsonObject reference(Account account)
+    {
+        var json = new JsonObject();
+        json.addProperty("uuid", account.getUUID()); //$NON-NLS-1$
+        json.addProperty("name", account.getName()); //$NON-NLS-1$
+        json.addProperty("currencyCode", account.getCurrencyCode()); //$NON-NLS-1$
         return json;
     }
 
