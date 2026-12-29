@@ -71,10 +71,10 @@ public class McpToolsDriftTest
 
     /** also asserts the document is reachable as a bundle entry, not just in the IDE */
     @Test
-    public void testTheSixteenToolsAreServed()
+    public void testTheToolsAreServed()
     {
-        assertThat(McpTools.all(), hasSize(16));
-        assertThat(McpTools.listPayload().size(), is(16));
+        assertThat(McpTools.all(), hasSize(22));
+        assertThat(McpTools.listPayload().size(), is(22));
     }
 
     @Test
@@ -149,12 +149,11 @@ public class McpToolsDriftTest
     }
 
     /**
-     * The routing table only ever insists on a path segment or a query
-     * parameter, so a required body property would be a promise no handler
-     * enforces.
+     * Non-POST routes only insist on path or query parameters; POST create
+     * tools may also require body properties.
      */
     @Test
-    public void testEveryRequiredArgumentIsBoundToTheAddress()
+    public void testEveryRequiredArgumentIsBoundProperly()
     {
         for (McpTool tool : McpTools.all())
         {
@@ -162,7 +161,8 @@ public class McpToolsDriftTest
             {
                 var binding = tool.binding(required);
                 assertThat(tool.name() + " binds required argument " + required, binding, is(notNullValue()));
-                assertThat(tool.name() + "." + required, binding.where(), is(not(McpTool.Where.BODY)));
+                if (!"POST".equals(tool.method()))
+                    assertThat(tool.name() + "." + required, binding.where(), is(not(McpTool.Where.BODY)));
             }
         }
     }
@@ -249,22 +249,20 @@ public class McpToolsDriftTest
         {
             var annotations = tool.annotations();
             var readOnly = "GET".equals(tool.method());
+            var create = "POST".equals(tool.method());
 
             assertThat(tool.name() + " readOnlyHint", annotations.get("readOnlyHint").getAsBoolean(), is(readOnly));
-            // MCP defaults destructiveHint to true whenever readOnlyHint is
-            // false, and a merge patch clears fields when given null, so it is
-            // not additive either
             assertThat(tool.name() + " destructiveHint", annotations.get("destructiveHint").getAsBoolean(),
-                            is(!readOnly));
-            assertThat(tool.name() + " idempotentHint", annotations.get("idempotentHint").getAsBoolean(), is(true));
+                            is(!readOnly && !create));
+            assertThat(tool.name() + " idempotentHint", annotations.get("idempotentHint").getAsBoolean(), is(!create));
             // a closed local system, not the open internet
             assertThat(tool.name() + " openWorldHint", annotations.get("openWorldHint").getAsBoolean(), is(false));
         }
     }
 
-    /** exactly two writes, and they are the two the surface names */
+    /** expected write tools */
     @Test
-    public void testTheWriteToolsAreTheTwoExpectedOnes()
+    public void testTheWriteToolsAreTheExpectedOnes()
     {
         var writes = new TreeSet<String>();
         for (McpTool tool : McpTools.all())
@@ -273,7 +271,9 @@ public class McpToolsDriftTest
                 writes.add(tool.name());
         }
 
-        assertThat(writes, is(new TreeSet<>(Set.of("pp_update_instrument", "pp_delete_instrument"))));
+        assertThat(writes, is(new TreeSet<>(Set.of("pp_create_instrument", "pp_update_instrument",
+                        "pp_delete_instrument", "pp_create_transaction", "pp_update_transaction",
+                        "pp_delete_transaction"))));
     }
 
     @Test

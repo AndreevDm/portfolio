@@ -26,15 +26,24 @@ public final class HoldingsHandler
     public static JsonElement list(Client client, ExchangeRateProviderFactory factory, String dateParam,
                     String currencyParam)
     {
+        return list(client, factory, dateParam, currencyParam, null, null);
+    }
+
+    public static JsonElement list(Client client, ExchangeRateProviderFactory factory, String dateParam,
+                    String currencyParam, String cashAccountsParam, String investmentAccountsParam)
+    {
         var errors = new ArrayList<ApiException.FieldError>();
 
         var date = dateParam == null ? LocalDate.now() : CalcParams.date("date", dateParam, errors); //$NON-NLS-1$
         var currency = CalcParams.reportingCurrency(client, currencyParam, errors);
+        var scope = CalcParams.filterClient(client, cashAccountsParam, investmentAccountsParam, errors);
 
         if (!errors.isEmpty())
             throw ApiException.badRequest(errors);
 
         var converter = new CurrencyConverterImpl(factory, currency);
-        return EntityJson.toJson(ClientSnapshot.create(client, converter, date), currency);
+        var json = EntityJson.toJson(ClientSnapshot.create(scope.client(), converter, date), currency);
+        EntityJson.addFilterScope(json, scope);
+        return json;
     }
 }

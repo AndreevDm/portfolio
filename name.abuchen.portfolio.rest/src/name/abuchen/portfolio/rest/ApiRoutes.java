@@ -25,6 +25,7 @@ import name.abuchen.portfolio.rest.internal.Response;
 import name.abuchen.portfolio.rest.internal.Router;
 import name.abuchen.portfolio.rest.internal.SecuritiesHandler;
 import name.abuchen.portfolio.rest.internal.TradesHandler;
+import name.abuchen.portfolio.rest.internal.TransactionsHandler;
 import name.abuchen.portfolio.rest.internal.VersionHandler;
 import name.abuchen.portfolio.rest.internal.mcp.McpEndpoint;
 import name.abuchen.portfolio.rest.spi.HostApplication;
@@ -41,7 +42,12 @@ public final class ApiRoutes
 {
     /** Shared query parameters for the instrument performance list and item routes. */
     private static final String[] INSTRUMENT_PERFORMANCE_PARAMS = { "openingDate", "closingDate", //$NON-NLS-1$ //$NON-NLS-2$
-                    "reportingCurrency", "costMethod", "taxesAndFees", "metrics" }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                    "reportingCurrency", "costMethod", "taxesAndFees", "metrics", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                    "cashAccounts", "investmentAccounts" }; //$NON-NLS-1$ //$NON-NLS-2$
+
+    /** Query parameters for the transactions collection route. */
+    private static final String[] TRANSACTION_LIST_PARAMS = { "cashAccount", "investmentAccount", "instrument", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                    "type", "from", "to", "offset", "limit" }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 
     /** Query parameters shared by both trade routes. */
     private static final String[] TRADE_PARAMS = { "status", "grouping", "costMethod", "taxesAndFees", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
@@ -79,6 +85,8 @@ public final class ApiRoutes
 
         router.add("GET", "/v1/files/{file}/instruments", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, SecuritiesHandler.list(client))));
+        router.add("POST", "/v1/files/{file}/instruments", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> Response.json(201, SecuritiesHandler.create(file.getClient(), parseObject(req)))));
         // literal sub-collection: must precede the {uuid} route (Router is first-match)
         router.add("GET", "/v1/files/{file}/instruments/attribute-types", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, SecuritiesHandler.attributeTypes(client))));
@@ -110,15 +118,18 @@ public final class ApiRoutes
 
         router.add("GET", "/v1/files/{file}/holdings", calc(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (context, req) -> Response.json(200, HoldingsHandler.list(context.client(), context.factory(),
-                                        req.queryParam("date"), req.queryParam("reportingCurrency")))), //$NON-NLS-1$ //$NON-NLS-2$
-                        "date", "reportingCurrency"); //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("date"), req.queryParam("reportingCurrency"), //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("cashAccounts"), req.queryParam("investmentAccounts")))), //$NON-NLS-1$ //$NON-NLS-2$
+                        "date", "reportingCurrency", "cashAccounts", "investmentAccounts"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
         router.add("GET", "/v1/files/{file}/performance", calc(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (context, req) -> Response.json(200, PerformanceHandler.list(context.client(),
                                         context.factory(), req.queryParam("openingDate"), //$NON-NLS-1$
                                         req.queryParam("closingDate"), req.queryParam("reportingCurrency"), //$NON-NLS-1$ //$NON-NLS-2$
-                                        req.queryParam("costMethod")))), //$NON-NLS-1$
-                        "openingDate", "closingDate", "reportingCurrency", "costMethod"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                                        req.queryParam("costMethod"), req.queryParam("cashAccounts"), //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("investmentAccounts")))), //$NON-NLS-1$
+                        "openingDate", "closingDate", "reportingCurrency", "costMethod", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                        "cashAccounts", "investmentAccounts"); //$NON-NLS-1$ //$NON-NLS-2$
 
         // the performance report broken down by instrument. Five segments like
         // /files/{file}/instruments/{uuid}, but segment 4 is a literal in both
@@ -129,14 +140,16 @@ public final class ApiRoutes
                                         context.factory(), req.queryParam("openingDate"), //$NON-NLS-1$
                                         req.queryParam("closingDate"), req.queryParam("reportingCurrency"), //$NON-NLS-1$ //$NON-NLS-2$
                                         req.queryParam("costMethod"), req.queryParam("taxesAndFees"), //$NON-NLS-1$ //$NON-NLS-2$
-                                        req.queryParam("metrics")))), //$NON-NLS-1$
+                                        req.queryParam("metrics"), req.queryParam("cashAccounts"), //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("investmentAccounts")))), //$NON-NLS-1$
                         INSTRUMENT_PERFORMANCE_PARAMS);
         router.add("GET", "/v1/files/{file}/performance/instruments/{uuid}", calc(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (context, req) -> Response.json(200, InstrumentPerformanceHandler.get(context.client(),
                                         context.factory(), req.pathParam("uuid"), req.queryParam("openingDate"), //$NON-NLS-1$ //$NON-NLS-2$
                                         req.queryParam("closingDate"), req.queryParam("reportingCurrency"), //$NON-NLS-1$ //$NON-NLS-2$
                                         req.queryParam("costMethod"), req.queryParam("taxesAndFees"), //$NON-NLS-1$ //$NON-NLS-2$
-                                        req.queryParam("metrics")))), //$NON-NLS-1$
+                                        req.queryParam("metrics"), req.queryParam("cashAccounts"), //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("investmentAccounts")))), //$NON-NLS-1$
                         INSTRUMENT_PERFORMANCE_PARAMS);
 
         // matched trades for the whole file or one instrument sub-collection
@@ -152,6 +165,26 @@ public final class ApiRoutes
                                         req.queryParam("grouping"), req.queryParam("costMethod"), //$NON-NLS-1$ //$NON-NLS-2$
                                         req.queryParam("taxesAndFees"), req.queryParam("reportingCurrency")))), //$NON-NLS-1$ //$NON-NLS-2$
                         TRADE_PARAMS);
+
+        router.add("GET", "/v1/files/{file}/transactions", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (client, req) -> Response.json(200, TransactionsHandler.list(client,
+                                        req.queryParam("cashAccount"), req.queryParam("investmentAccount"), //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("instrument"), req.queryParam("type"), //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("from"), req.queryParam("to"), //$NON-NLS-1$ //$NON-NLS-2$
+                                        req.queryParam("offset"), req.queryParam("limit")))), //$NON-NLS-1$ //$NON-NLS-2$
+                        TRANSACTION_LIST_PARAMS);
+        router.add("GET", "/v1/files/{file}/transactions/{uuid}", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (client, req) -> Response.json(200, TransactionsHandler.get(client, req.pathParam("uuid"))))); //$NON-NLS-1$
+        router.add("POST", "/v1/files/{file}/transactions", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> Response.json(201, TransactionsHandler.create(file.getClient(), parseObject(req)))));
+        router.add("PATCH", "/v1/files/{file}/transactions/{uuid}", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> Response.json(200, TransactionsHandler.patch(file.getClient(),
+                                        req.pathParam("uuid"), parseObject(req))))); //$NON-NLS-1$
+        router.add("DELETE", "/v1/files/{file}/transactions/{uuid}", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            TransactionsHandler.delete(file.getClient(), req.pathParam("uuid")); //$NON-NLS-1$
+                            return Response.noContent();
+                        }));
 
         return router;
     }

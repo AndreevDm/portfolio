@@ -199,6 +199,8 @@ tags:
     description: Return and value-change of the file over an interval
   - name: Trades
     description: Matched buy/sell pairs, computed from the transactions
+  - name: Transactions
+    description: Stored account and portfolio transactions
 
 paths:
   /v1/openapi.yaml:
@@ -444,6 +446,53 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createInstrument
+      tags: [Instruments]
+      summary: Create an instrument in a file
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                currencyCode:
+                  type: [string, "null"]
+                isin:
+                  type: [string, "null"]
+                wkn:
+                  type: [string, "null"]
+                tickerSymbol:
+                  type: [string, "null"]
+                note:
+                  type: [string, "null"]
+      responses:
+        "201":
+          description: The created instrument
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instrument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
         "500":
           $ref: "#/components/responses/InternalError"
 
@@ -761,6 +810,8 @@ paths:
             type: string
             format: date
         - $ref: "#/components/parameters/ReportingCurrency"
+        - $ref: "#/components/parameters/CashAccountsFilter"
+        - $ref: "#/components/parameters/InvestmentAccountsFilter"
       responses:
         "200":
           description: The holdings at the valuation date
@@ -887,6 +938,8 @@ paths:
             type: string
             enum: [fifo, moving-average]
             default: fifo
+        - $ref: "#/components/parameters/CashAccountsFilter"
+        - $ref: "#/components/parameters/InvestmentAccountsFilter"
       responses:
         "200":
           description: The performance over the interval
@@ -967,6 +1020,8 @@ paths:
         - $ref: "#/components/parameters/InstrumentCostMethod"
         - $ref: "#/components/parameters/TaxesAndFees"
         - $ref: "#/components/parameters/Metrics"
+        - $ref: "#/components/parameters/CashAccountsFilter"
+        - $ref: "#/components/parameters/InvestmentAccountsFilter"
       responses:
         "200":
           description: The per-instrument performance over the interval
@@ -1062,6 +1117,8 @@ paths:
         - $ref: "#/components/parameters/InstrumentCostMethod"
         - $ref: "#/components/parameters/TaxesAndFees"
         - $ref: "#/components/parameters/Metrics"
+        - $ref: "#/components/parameters/CashAccountsFilter"
+        - $ref: "#/components/parameters/InvestmentAccountsFilter"
       responses:
         "200":
           description: The instrument's performance over the interval
@@ -1304,6 +1361,195 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /v1/files/{file}/transactions:
+    parameters:
+      - $ref: "#/components/parameters/File"
+    get:
+      operationId: listTransactions
+      tags: [Transactions]
+      summary: List stored transactions in a file
+      parameters:
+        - name: cashAccount
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: investmentAccount
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: instrument
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: false
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Matching transactions in chronological order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createTransaction
+      tags: [Transactions]
+      summary: Create a transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: The created transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/transactions/{uuid}:
+    parameters:
+      - $ref: "#/components/parameters/File"
+      - $ref: "#/components/parameters/Uuid"
+    get:
+      operationId: getTransaction
+      tags: [Transactions]
+      summary: Read a single stored transaction
+      responses:
+        "200":
+          description: The transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      operationId: patchTransaction
+      tags: [Transactions]
+      summary: Partially update a stored transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: The updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: deleteTransaction
+      tags: [Transactions]
+      summary: Delete a stored transaction
+      responses:
+        "204":
+          description: The transaction (and its linked leg, if any) was deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1495,8 +1741,90 @@ components:
         type: string
         enum: [included, excluded]
         default: included
+    CashAccountsFilter:
+      name: cashAccounts
+      in: query
+      required: false
+      description: Optional comma-separated list of cash account UUIDs to filter the report to.
+      schema:
+        type: array
+        items:
+          type: string
+      style: form
+      explode: false
+    InvestmentAccountsFilter:
+      name: investmentAccounts
+      in: query
+      required: false
+      description: Optional comma-separated list of investment account UUIDs to filter the report to.
+      schema:
+        type: array
+        items:
+          type: string
+      style: form
+      explode: false
 
   schemas:
+    TransactionsResponse:
+      type: object
+      required: [totalCount, items]
+      properties:
+        totalCount:
+          type: integer
+        cashBalance:
+          $ref: "#/components/schemas/MonetaryValue"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+
+    Transaction:
+      type: object
+      required: [uuid, type, date, amount]
+      properties:
+        uuid:
+          type: string
+        linkedUuid:
+          type: string
+        type:
+          type: string
+          x-extensible-enum:
+            - DEPOSIT
+            - REMOVAL
+            - INTEREST
+            - INTEREST_CHARGE
+            - DIVIDENDS
+            - FEES
+            - FEES_REFUND
+            - TAXES
+            - TAX_REFUND
+            - BUY
+            - SELL
+            - DELIVERY_INBOUND
+            - DELIVERY_OUTBOUND
+            - TRANSFER
+            - SECURITY_TRANSFER
+        date:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MonetaryValue"
+        targetAmount:
+          $ref: "#/components/schemas/MonetaryValue"
+        exchangeRate:
+          type: number
+        shares:
+          type: number
+        fees:
+          $ref: "#/components/schemas/MonetaryValue"
+        taxes:
+          $ref: "#/components/schemas/MonetaryValue"
+        exDate:
+          type: string
+          format: date
+        note:
+          type: string
+        source:
+          type: string
     TradesResponse:
       type: object
       description: |
@@ -2420,6 +2748,7 @@ components:
             - unknown-attribute
             - attribute-not-applicable
             - unsupported-attribute-type
+            - unknown-entity
         message:
           type: string
           description: Human-readable explanation of this one violation.

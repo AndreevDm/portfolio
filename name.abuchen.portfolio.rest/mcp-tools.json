@@ -491,6 +491,20 @@
           "reportingCurrency": {
             "type": "string",
             "description": "Express every amount in this ISO 4217 currency. Defaults to the file's own base currency. A pair the file has no exchange rate series for converts at 1:1 in silence, so an amount that looks untranslated means a missing rate series rather than a bad request."
+          },
+          "cashAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of cash account UUIDs to restrict the report to. Combine with `investmentAccounts` to value a single broker or subset of the file."
+          },
+          "investmentAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of investment account (portfolio) UUIDs to restrict the report to. Combine with `cashAccounts` to value a single broker or subset of the file."
           }
         },
         "required": [
@@ -519,6 +533,18 @@
           "arg": "reportingCurrency",
           "where": "query",
           "wire": "reportingCurrency"
+        },
+        {
+          "arg": "cashAccounts",
+          "where": "query",
+          "wire": "cashAccounts",
+          "explode": false
+        },
+        {
+          "arg": "investmentAccounts",
+          "where": "query",
+          "wire": "investmentAccounts",
+          "explode": false
         }
       ]
     },
@@ -557,6 +583,20 @@
             ],
             "default": "fifo",
             "description": "`fifo` (the default) or `moving-average`. It moves the cost basis that gains are measured against, and with it the split between realized and unrealized gain; it does not touch `irr`, which reads the cash flows directly, nor any time-weighted return. Under `moving-average`, a figure with no moving-average counterpart comes back `null` rather than being recomputed some other way."
+          },
+          "cashAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of cash account UUIDs to restrict the performance calculation to. Combine with `investmentAccounts` to evaluate a single broker or exclude unrelated accounts."
+          },
+          "investmentAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of investment account (portfolio) UUIDs to restrict the performance calculation to. Combine with `cashAccounts` to evaluate a single broker or subset of the file."
           }
         },
         "required": [
@@ -596,6 +636,18 @@
           "arg": "costMethod",
           "where": "query",
           "wire": "costMethod"
+        },
+        {
+          "arg": "cashAccounts",
+          "where": "query",
+          "wire": "cashAccounts",
+          "explode": false
+        },
+        {
+          "arg": "investmentAccounts",
+          "where": "query",
+          "wire": "investmentAccounts",
+          "explode": false
         }
       ]
     },
@@ -659,6 +711,20 @@
               ]
             },
             "description": "Which groups of figures to include. Defaults to all seven; an unselected group is simply absent, and a selected one means exactly what it means when all are asked for.\n\n- `valuation` — shares held, opening and closing value, the period's cost basis\n- `gains` — realized and unrealized capital gains, each with the part caused by exchange rates\n- `income` — dividends received, how many, and the date of the most recent\n- `expenses` — the fees and taxes charged, as positive amounts\n- `moneyWeighted` — the internal rate of return\n- `timeWeighted` — the true time-weighted return, plain and annualized\n- `risk` — volatility, semi-volatility, deepest drawdown, longest drawdown in days\n\n`timeWeighted` and `risk` each need a day-by-day valuation of every instrument, which is what makes a request expensive; the two share that work, so both together cost no more than either alone. The other five are cheap. Narrow this when a response is too large to return whole, and widen it when a figure you need is missing."
+          },
+          "cashAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of cash account UUIDs to restrict the per-instrument performance calculation to."
+          },
+          "investmentAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of investment account (portfolio) UUIDs to restrict the per-instrument performance calculation to."
           }
         },
         "required": [
@@ -708,6 +774,18 @@
           "arg": "metrics",
           "where": "query",
           "wire": "metrics",
+          "explode": false
+        },
+        {
+          "arg": "cashAccounts",
+          "where": "query",
+          "wire": "cashAccounts",
+          "explode": false
+        },
+        {
+          "arg": "investmentAccounts",
+          "where": "query",
+          "wire": "investmentAccounts",
           "explode": false
         }
       ]
@@ -776,6 +854,20 @@
               ]
             },
             "description": "Which groups of figures to include. Defaults to all seven; an unselected group is simply absent, and a selected one means exactly what it means when all are asked for.\n\n- `valuation` — shares held, opening and closing value, the period's cost basis\n- `gains` — realized and unrealized capital gains, each with the part caused by exchange rates\n- `income` — dividends received, how many, and the date of the most recent\n- `expenses` — the fees and taxes charged, as positive amounts\n- `moneyWeighted` — the internal rate of return\n- `timeWeighted` — the true time-weighted return, plain and annualized\n- `risk` — volatility, semi-volatility, deepest drawdown, longest drawdown in days\n\n`timeWeighted` and `risk` each need a day-by-day valuation of every instrument, which is what makes a request expensive; the two share that work, so both together cost no more than either alone. The other five are cheap. Narrow this when a response is too large to return whole, and widen it when a figure you need is missing."
+          },
+          "cashAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of cash account UUIDs to restrict the instrument performance calculation to."
+          },
+          "investmentAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of investment account (portfolio) UUIDs to restrict the instrument performance calculation to."
           }
         },
         "required": [
@@ -831,6 +923,18 @@
           "arg": "metrics",
           "where": "query",
           "wire": "metrics",
+          "explode": false
+        },
+        {
+          "arg": "cashAccounts",
+          "where": "query",
+          "wire": "cashAccounts",
+          "explode": false
+        },
+        {
+          "arg": "investmentAccounts",
+          "where": "query",
+          "wire": "investmentAccounts",
           "explode": false
         }
       ]
@@ -1052,6 +1156,804 @@
           "arg": "reportingCurrency",
           "where": "query",
           "wire": "reportingCurrency"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_instrument",
+      "operationId": "createInstrument",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/instruments",
+      "description": "Create a new instrument (security) in the open portfolio file. `currencyCode` defaults to the file's base currency when omitted; pass `null` to create a currency-less index. Marks the file dirty without saving to disk.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the new instrument. Required and non-empty."
+          },
+          "currencyCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 4217 currency code (defaults to the file's base currency when omitted; explicit `null` creates an index)."
+          },
+          "isin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional ISIN identifier."
+          },
+          "wkn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional WKN identifier."
+          },
+          "tickerSymbol": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional ticker symbol."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional free-text note."
+          }
+        },
+        "required": [
+          "file",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "name",
+          "where": "body",
+          "wire": "name"
+        },
+        {
+          "arg": "currencyCode",
+          "where": "body",
+          "wire": "currencyCode"
+        },
+        {
+          "arg": "isin",
+          "where": "body",
+          "wire": "isin"
+        },
+        {
+          "arg": "wkn",
+          "where": "body",
+          "wire": "wkn"
+        },
+        {
+          "arg": "tickerSymbol",
+          "where": "body",
+          "wire": "tickerSymbol"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
+        }
+      ]
+    },
+    {
+      "name": "pp_list_transactions",
+      "operationId": "listTransactions",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/transactions",
+      "description": "List stored transactions in chronological order. Each cross-entry (`BUY`, `SELL`, `TRANSFER`, `SECURITY_TRANSFER`) appears once with its canonical `uuid` and `linkedUuid` — no duplicate legs, and filtering by `cashAccount` includes buys, sells, and both inbound and outbound transfers touching that account. When `cashAccount` is set, the response also includes `cashBalance` as of `to` (or overall when `to` is omitted).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "cashAccount": {
+            "type": "string",
+            "description": "Filter by cash account UUID (from pp_list_cash_accounts). Includes simple bookings, linked buys/sells, and inbound/outbound transfers."
+          },
+          "investmentAccount": {
+            "type": "string",
+            "description": "Filter by investment account (portfolio) UUID (from pp_list_investment_accounts)."
+          },
+          "instrument": {
+            "type": "string",
+            "description": "Filter by instrument UUID (from pp_list_instruments)."
+          },
+          "type": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DEPOSIT",
+                "REMOVAL",
+                "INTEREST",
+                "INTEREST_CHARGE",
+                "DIVIDENDS",
+                "FEES",
+                "FEES_REFUND",
+                "TAXES",
+                "TAX_REFUND",
+                "BUY",
+                "SELL",
+                "DELIVERY_INBOUND",
+                "DELIVERY_OUTBOUND",
+                "TRANSFER",
+                "SECURITY_TRANSFER"
+              ]
+            },
+            "description": "Optional list of transaction types to include."
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive start date (YYYY-MM-DD)."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive end date (YYYY-MM-DD). Also used as the cutoff date for `cashBalance` when `cashAccount` is set."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of matching transactions to skip (default 0)."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of transactions to return."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "cashAccount",
+          "where": "query",
+          "wire": "cashAccount"
+        },
+        {
+          "arg": "investmentAccount",
+          "where": "query",
+          "wire": "investmentAccount"
+        },
+        {
+          "arg": "instrument",
+          "where": "query",
+          "wire": "instrument"
+        },
+        {
+          "arg": "type",
+          "where": "query",
+          "wire": "type",
+          "explode": false
+        },
+        {
+          "arg": "from",
+          "where": "query",
+          "wire": "from"
+        },
+        {
+          "arg": "to",
+          "where": "query",
+          "wire": "to"
+        },
+        {
+          "arg": "offset",
+          "where": "query",
+          "wire": "offset"
+        },
+        {
+          "arg": "limit",
+          "where": "query",
+          "wire": "limit"
+        }
+      ]
+    },
+    {
+      "name": "pp_get_transaction",
+      "operationId": "getTransaction",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/transactions/{uuid}",
+      "description": "Read a single stored transaction by `uuid` (accepts either the canonical `uuid` or the `linkedUuid` of a cross-entry).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "Transaction UUID (canonical `uuid` or `linkedUuid` from pp_list_transactions)."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_transaction",
+      "operationId": "createTransaction",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/transactions",
+      "description": "Create a new transaction in the open portfolio file. Supports simple account bookings (`DEPOSIT`, `REMOVAL`, `INTEREST`, `INTEREST_CHARGE`, `DIVIDENDS`, `FEES`, `FEES_REFUND`, `TAXES`, `TAX_REFUND`), `BUY`/`SELL` (creates both portfolio and cash legs), `DELIVERY_INBOUND`/`DELIVERY_OUTBOUND`, account `TRANSFER` (same-currency or FX with `targetAmount`), and `SECURITY_TRANSFER`. `amount` is the net cash amount; for `BUY` it includes `fee`/`tax`, and for `SELL`/`DIVIDENDS` it is net after `fee`/`tax`. Marks the file dirty without saving to disk.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "REMOVAL",
+              "INTEREST",
+              "INTEREST_CHARGE",
+              "DIVIDENDS",
+              "FEES",
+              "FEES_REFUND",
+              "TAXES",
+              "TAX_REFUND",
+              "BUY",
+              "SELL",
+              "DELIVERY_INBOUND",
+              "DELIVERY_OUTBOUND",
+              "TRANSFER",
+              "SECURITY_TRANSFER"
+            ],
+            "description": "Transaction type."
+          },
+          "date": {
+            "type": "string",
+            "description": "Local date (`YYYY-MM-DD`) or date-time (`YYYY-MM-DDTHH:mm:ss`) without timezone."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Positive net amount in the account/transaction currency (may be 0 for deliveries and security transfers)."
+          },
+          "targetAmount": {
+            "type": "number",
+            "description": "Target-account amount for `TRANSFER` (required for cross-currency transfers)."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Optional ISO 4217 currency code for `DELIVERY_INBOUND`, `DELIVERY_OUTBOUND`, or `SECURITY_TRANSFER` (defaults to the instrument's currency)."
+          },
+          "cashAccount": {
+            "type": "string",
+            "description": "Cash account UUID (required for simple account transactions and `BUY`/`SELL`)."
+          },
+          "investmentAccount": {
+            "type": "string",
+            "description": "Investment account (portfolio) UUID (required for `BUY`, `SELL`, `DELIVERY_INBOUND`, `DELIVERY_OUTBOUND`)."
+          },
+          "fromCashAccount": {
+            "type": "string",
+            "description": "Source cash account UUID (required for `TRANSFER`)."
+          },
+          "toCashAccount": {
+            "type": "string",
+            "description": "Target cash account UUID (required for `TRANSFER`, must differ from `fromCashAccount`)."
+          },
+          "fromInvestmentAccount": {
+            "type": "string",
+            "description": "Source investment account UUID (required for `SECURITY_TRANSFER`)."
+          },
+          "toInvestmentAccount": {
+            "type": "string",
+            "description": "Target investment account UUID (required for `SECURITY_TRANSFER`, must differ from `fromInvestmentAccount`)."
+          },
+          "instrument": {
+            "type": "string",
+            "description": "Instrument UUID (required for `BUY`, `SELL`, deliveries, `SECURITY_TRANSFER`, `DIVIDENDS`; optional for `FEES`/`FEES_REFUND`/`TAXES`/`TAX_REFUND`)."
+          },
+          "shares": {
+            "type": "number",
+            "description": "Number of shares (required and positive for `BUY`, `SELL`, deliveries, `SECURITY_TRANSFER`; optional non-negative for `DIVIDENDS`)."
+          },
+          "fee": {
+            "type": "number",
+            "description": "Optional non-negative fee in transaction currency."
+          },
+          "tax": {
+            "type": "number",
+            "description": "Optional non-negative tax in transaction currency."
+          },
+          "forexAmount": {
+            "type": "number",
+            "description": "Optional gross amount in foreign currency (requires `forexCurrency`)."
+          },
+          "forexCurrency": {
+            "type": "string",
+            "description": "Optional foreign ISO 4217 currency code differing from the transaction currency (requires `forexAmount`)."
+          },
+          "exDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Optional ex-date (`YYYY-MM-DD`) on simple account transactions such as `DIVIDENDS`."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional note."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional import source label."
+          }
+        },
+        "required": [
+          "file",
+          "type",
+          "date",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "type",
+          "where": "body",
+          "wire": "type"
+        },
+        {
+          "arg": "date",
+          "where": "body",
+          "wire": "date"
+        },
+        {
+          "arg": "amount",
+          "where": "body",
+          "wire": "amount"
+        },
+        {
+          "arg": "targetAmount",
+          "where": "body",
+          "wire": "targetAmount"
+        },
+        {
+          "arg": "currencyCode",
+          "where": "body",
+          "wire": "currencyCode"
+        },
+        {
+          "arg": "cashAccount",
+          "where": "body",
+          "wire": "cashAccount"
+        },
+        {
+          "arg": "investmentAccount",
+          "where": "body",
+          "wire": "investmentAccount"
+        },
+        {
+          "arg": "fromCashAccount",
+          "where": "body",
+          "wire": "fromCashAccount"
+        },
+        {
+          "arg": "toCashAccount",
+          "where": "body",
+          "wire": "toCashAccount"
+        },
+        {
+          "arg": "fromInvestmentAccount",
+          "where": "body",
+          "wire": "fromInvestmentAccount"
+        },
+        {
+          "arg": "toInvestmentAccount",
+          "where": "body",
+          "wire": "toInvestmentAccount"
+        },
+        {
+          "arg": "instrument",
+          "where": "body",
+          "wire": "instrument"
+        },
+        {
+          "arg": "shares",
+          "where": "body",
+          "wire": "shares"
+        },
+        {
+          "arg": "fee",
+          "where": "body",
+          "wire": "fee"
+        },
+        {
+          "arg": "tax",
+          "where": "body",
+          "wire": "tax"
+        },
+        {
+          "arg": "forexAmount",
+          "where": "body",
+          "wire": "forexAmount"
+        },
+        {
+          "arg": "forexCurrency",
+          "where": "body",
+          "wire": "forexCurrency"
+        },
+        {
+          "arg": "exDate",
+          "where": "body",
+          "wire": "exDate"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
+        },
+        {
+          "arg": "source",
+          "where": "body",
+          "wire": "source"
+        }
+      ]
+    },
+    {
+      "name": "pp_update_transaction",
+      "operationId": "patchTransaction",
+      "method": "PATCH",
+      "pathTemplate": "/v1/files/{file}/transactions/{uuid}",
+      "description": "Partially update an existing transaction (JSON Merge Patch: omitted fields stay unchanged; explicit `null` clears optional fields such as `note`, `source`, `exDate`, `fee`, `tax`, or `forexAmount`/`forexCurrency`). Accepts either the canonical `uuid` or `linkedUuid` and keeps linked cross-entry legs synchronized. Marks the file dirty without saving to disk.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "Transaction UUID (canonical `uuid` or `linkedUuid`)."
+          },
+          "type": {
+            "type": "string",
+            "description": "New transaction type within the same family (simple account types, `BUY`/`SELL`, or deliveries; transfers cannot change type)."
+          },
+          "date": {
+            "type": "string",
+            "description": "New local date (`YYYY-MM-DD`) or date-time (`YYYY-MM-DDTHH:mm:ss`)."
+          },
+          "amount": {
+            "type": "number",
+            "description": "New net amount in transaction/source currency."
+          },
+          "targetAmount": {
+            "type": "number",
+            "description": "New target amount on an account `TRANSFER`."
+          },
+          "cashAccount": {
+            "type": "string",
+            "description": "Move to another cash account UUID of the same currency (simple account transactions and `BUY`/`SELL`)."
+          },
+          "investmentAccount": {
+            "type": "string",
+            "description": "Move to another investment account UUID (`BUY`, `SELL`, deliveries)."
+          },
+          "fromCashAccount": {
+            "type": "string",
+            "description": "New source cash account UUID on an account `TRANSFER` (same currency)."
+          },
+          "toCashAccount": {
+            "type": "string",
+            "description": "New target cash account UUID on an account `TRANSFER` (same currency)."
+          },
+          "fromInvestmentAccount": {
+            "type": "string",
+            "description": "New source investment account UUID on a `SECURITY_TRANSFER`."
+          },
+          "toInvestmentAccount": {
+            "type": "string",
+            "description": "New target investment account UUID on a `SECURITY_TRANSFER`."
+          },
+          "instrument": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New instrument UUID (or `null` to clear on optional-instrument account types)."
+          },
+          "shares": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "New share count (or `null` to clear on `DIVIDENDS`)."
+          },
+          "fee": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "New fee in transaction currency (`0` or `null` clears fees; preserves existing taxes when `tax` is omitted)."
+          },
+          "tax": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "New tax in transaction currency (`0` or `null` clears taxes; preserves existing fees when `fee` is omitted)."
+          },
+          "forexAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "New foreign-currency gross amount (pair with `forexCurrency`; pass `null` for both to clear forex)."
+          },
+          "forexCurrency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New foreign currency code (pair with `forexAmount`; pass `null` for both to clear forex)."
+          },
+          "exDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New ex-date (`YYYY-MM-DD`) or `null` to clear (simple account transactions)."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New note, or `null` to clear."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New import source label, or `null` to clear."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        },
+        {
+          "arg": "type",
+          "where": "body",
+          "wire": "type"
+        },
+        {
+          "arg": "date",
+          "where": "body",
+          "wire": "date"
+        },
+        {
+          "arg": "amount",
+          "where": "body",
+          "wire": "amount"
+        },
+        {
+          "arg": "targetAmount",
+          "where": "body",
+          "wire": "targetAmount"
+        },
+        {
+          "arg": "cashAccount",
+          "where": "body",
+          "wire": "cashAccount"
+        },
+        {
+          "arg": "investmentAccount",
+          "where": "body",
+          "wire": "investmentAccount"
+        },
+        {
+          "arg": "fromCashAccount",
+          "where": "body",
+          "wire": "fromCashAccount"
+        },
+        {
+          "arg": "toCashAccount",
+          "where": "body",
+          "wire": "toCashAccount"
+        },
+        {
+          "arg": "fromInvestmentAccount",
+          "where": "body",
+          "wire": "fromInvestmentAccount"
+        },
+        {
+          "arg": "toInvestmentAccount",
+          "where": "body",
+          "wire": "toInvestmentAccount"
+        },
+        {
+          "arg": "instrument",
+          "where": "body",
+          "wire": "instrument"
+        },
+        {
+          "arg": "shares",
+          "where": "body",
+          "wire": "shares"
+        },
+        {
+          "arg": "fee",
+          "where": "body",
+          "wire": "fee"
+        },
+        {
+          "arg": "tax",
+          "where": "body",
+          "wire": "tax"
+        },
+        {
+          "arg": "forexAmount",
+          "where": "body",
+          "wire": "forexAmount"
+        },
+        {
+          "arg": "forexCurrency",
+          "where": "body",
+          "wire": "forexCurrency"
+        },
+        {
+          "arg": "exDate",
+          "where": "body",
+          "wire": "exDate"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
+        },
+        {
+          "arg": "source",
+          "where": "body",
+          "wire": "source"
+        }
+      ]
+    },
+    {
+      "name": "pp_delete_transaction",
+      "operationId": "deleteTransaction",
+      "method": "DELETE",
+      "pathTemplate": "/v1/files/{file}/transactions/{uuid}",
+      "description": "Delete a stored transaction by `uuid` (accepts either the canonical `uuid` or `linkedUuid`). For cross-entries (`BUY`, `SELL`, `TRANSFER`, `SECURITY_TRANSFER`), both linked legs are removed together. Marks the file dirty without saving to disk.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "Transaction UUID (canonical `uuid` or `linkedUuid`)."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
         }
       ]
     }

@@ -2,12 +2,17 @@ package name.abuchen.portfolio.rest.internal;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
+import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.CostMethod;
+import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.TaxesAndFees;
 import name.abuchen.portfolio.money.CurrencyUnit;
+import name.abuchen.portfolio.snapshot.filter.PortfolioClientFilter;
 import name.abuchen.portfolio.snapshot.trades.TradeGrouping;
 
 /**
@@ -158,5 +163,95 @@ public final class CalcParams
             case COMBINED -> "combined"; //$NON-NLS-1$
             case PER_LOT -> "per-lot"; //$NON-NLS-1$
         };
+    }
+
+    /**
+     * A filtered view of the client restricted to specific cash and/or
+     * investment accounts, along with the resolved UUID lists echoed in the
+     * response when filtered.
+     */
+    public record FilteredScope(Client client, List<String> cashAccountUuids, List<String> investmentAccountUuids)
+    {
+        public boolean isFiltered()
+        {
+            return !cashAccountUuids.isEmpty() || !investmentAccountUuids.isEmpty();
+        }
+    }
+
+    /**
+     * Optionally narrows {@code client} to the specified cash accounts and/or
+     * investment accounts (portfolios) via {@link PortfolioClientFilter}. When
+     * both parameters are absent, returns {@code client} unchanged.
+     */
+    public static FilteredScope filterClient(Client client, String cashAccountsParam, String investmentAccountsParam,
+                    List<ApiException.FieldError> errors)
+    {
+        if (cashAccountsParam == null && investmentAccountsParam == null)
+            return new FilteredScope(client, List.of(), List.of());
+
+        var accounts = new ArrayList<Account>();
+        var accountUuids = new ArrayList<String>();
+        if (cashAccountsParam != null)
+        {
+            for (var uuid : parseUuidList("cashAccounts", cashAccountsParam, errors)) //$NON-NLS-1$
+            {
+                var found = client.getAccounts().stream().filter(a -> a.getUUID().equals(uuid)).findFirst();
+                if (found.isPresent())
+                {
+                    accounts.add(found.get());
+                    accountUuids.add(uuid);
+                }
+                else
+                {
+                    errors.add(new ApiException.FieldError("cashAccounts", "unknown-entity", //$NON-NLS-1$ //$NON-NLS-2$
+                                    "no cash account with uuid " + uuid)); //$NON-NLS-1$
+                }
+            }
+        }
+
+        var portfolios = new ArrayList<Portfolio>();
+        var portfolioUuids = new ArrayList<String>();
+        if (investmentAccountsParam != null)
+        {
+            for (var uuid : parseUuidList("investmentAccounts", investmentAccountsParam, errors)) //$NON-NLS-1$
+            {
+                var found = client.getPortfolios().stream().filter(p -> p.getUUID().equals(uuid)).findFirst();
+                if (found.isPresent())
+                {
+                    portfolios.add(found.get());
+                    portfolioUuids.add(uuid);
+                }
+                else
+                {
+                    errors.add(new ApiException.FieldError("investmentAccounts", "unknown-entity", //$NON-NLS-1$ //$NON-NLS-2$
+                                    "no investment account with uuid " + uuid)); //$NON-NLS-1$
+                }
+            }
+        }
+
+        if (!errors.isEmpty())
+            return new FilteredScope(client, List.copyOf(accountUuids), List.copyOf(portfolioUuids));
+
+        var filtered = new PortfolioClientFilter(portfolios, accounts).filter(client);
+        return new FilteredScope(filtered, List.copyOf(accountUuids), List.copyOf(portfolioUuids));
+    }
+
+    private static List<String> parseUuidList(String field, String value, List<ApiException.FieldError> errors)
+    {
+        var result = new LinkedHashSet<String>();
+        if (value.isBlank())
+        {
+            errors.add(new ApiException.FieldError(field, "invalid-value", field + " must not be empty")); //$NON-NLS-1$ //$NON-NLS-2$
+            return List.of();
+        }
+        for (var token : value.split(",", -1)) //$NON-NLS-1$
+        {
+            var trimmed = token.trim();
+            if (trimmed.isEmpty())
+                errors.add(new ApiException.FieldError(field, "invalid-value", field + " contains an empty entry")); //$NON-NLS-1$ //$NON-NLS-2$
+            else
+                result.add(trimmed);
+        }
+        return List.copyOf(result);
     }
 }
